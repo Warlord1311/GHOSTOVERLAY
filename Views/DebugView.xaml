@@ -1,0 +1,212 @@
+<UserControl x:Class="GhostOverlay.Windows.Views.DebugView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignWidth="700">
+
+    <UserControl.Resources>
+        <!-- Deleted Line Style -->
+        <Style x:Key="OldDiffLineStyle" TargetType="Border">
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsDeleted}" Value="True">
+                    <Setter Property="Background" Value="#33EF4444" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Inserted Line Style -->
+        <Style x:Key="NewDiffLineStyle" TargetType="Border">
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsInserted}" Value="True">
+                    <Setter Property="Background" Value="#3310B981" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel Margin="6">
+        <!-- Header -->
+        <Border Background="#F2090D16"
+                BorderBrush="#26FFFFFF"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="12,8"
+                Margin="0,0,0,8">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <Button Command="{Binding BackToSolutionsCommand}"
+                            Content="‹ SOLUTIONS"
+                            Style="{StaticResource CyberButton}"
+                            FontSize="10"
+                            Padding="8,3"
+                            Margin="0,0,10,0" />
+                    <Rectangle Width="3" Height="14" Fill="#F59E0B" RadiusX="1.5" RadiusY="1.5" Margin="0,0,8,0" />
+                    <TextBlock Text="DEBUG WORKFLOW" FontSize="11" FontWeight="Bold" Foreground="#FDE68A" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                    <Button Command="{Binding CaptureExtraScreenshotCommand}"
+                            Content="📷 ADD SCREENSHOT"
+                            Style="{StaticResource CyberButton}"
+                            Background="#1A06B6D4"
+                            BorderBrush="#4022D3EE"
+                            FontSize="10"
+                            Padding="8,3"
+                            Margin="0,0,6,0" />
+                    <Button Command="{Binding RunDebugCommand}"
+                            Content="⚡ RUN DEBUG"
+                            Style="{StaticResource CyberButton}"
+                            Background="#1A10B981"
+                            BorderBrush="#4010B981"
+                            Foreground="#6EE7B7"
+                            FontSize="10"
+                            Padding="10,4" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer MaxHeight="550" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Extra Screenshots List -->
+                <ItemsControl ItemsSource="{Binding ExtraScreenshots}" Margin="0,0,0,8">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,8,0">
+                                <Border Width="64" Height="48"
+                                        CornerRadius="6"
+                                        BorderBrush="#33FFFFFF"
+                                        BorderThickness="1"
+                                        Background="#1A000000"
+                                        ClipToBounds="True">
+                                    <Image Source="{Binding ImageSource}" Stretch="UniformToFill" />
+                                </Border>
+                                <Button Content="✕"
+                                        Command="{Binding DataContext.DeleteExtraScreenshotCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Width="16" Height="16"
+                                        FontSize="9"
+                                        Foreground="#FFFFFF"
+                                        Background="#B3000000"
+                                        BorderThickness="0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Cursor="Hand"
+                                        Margin="2" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Thoughts / What I Changed -->
+                <Border Background="#1A1E293B"
+                        BorderBrush="#1AFFFFFF"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="12"
+                        Margin="0,0,0,8">
+                    <StackPanel>
+                        <TextBlock Text="WHAT I CHANGED" FontSize="9" FontWeight="Bold" Foreground="#94A3B8" Margin="0,0,0,6" />
+                        <ItemsControl ItemsSource="{Binding Thoughts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <Ellipse Width="4" Height="4" Fill="#60A5FA" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding}" FontSize="11" Foreground="#E2E8F0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Code Comparison Side-by-Side Diff -->
+                <Border Background="#F2090D16"
+                        BorderBrush="#26FFFFFF"
+                        BorderThickness="1"
+                        CornerRadius="14"
+                        Margin="0,0,0,8"
+                        ClipToBounds="True">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: Previous Version -->
+                        <Border Grid.Column="0" BorderBrush="#1AFFFFFF" BorderThickness="0,0,1,0">
+                            <StackPanel>
+                                <Border Background="#1A000000" Padding="8,4" BorderBrush="#1AFFFFFF" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="Previous Version" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" />
+                                </Border>
+                                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding OldDiffLines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource OldDiffLineStyle}">
+                                                    <TextBlock Text="{Binding Text}"
+                                                               FontFamily="Consolas"
+                                                               FontSize="11"
+                                                               Foreground="#E2E8F0" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Right: New Version -->
+                        <Border Grid.Column="1">
+                            <StackPanel>
+                                <Border Background="#1A000000" Padding="8,4" BorderBrush="#1AFFFFFF" BorderThickness="0,0,0,1">
+                                    <TextBlock Text="New Version" FontSize="10" FontWeight="Bold" Foreground="#6EE7B7" />
+                                </Border>
+                                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding NewDiffLines}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource NewDiffLineStyle}">
+                                                    <TextBlock Text="{Binding Text}"
+                                                               FontFamily="Consolas"
+                                                               FontSize="11"
+                                                               Foreground="#E2E8F0" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- Complexity Summary Card -->
+                <UniformGrid Columns="2">
+                    <Border Background="#1406B6D4" BorderBrush="#2606B6D4" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="0,0,4,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <TextBlock Text="Time Complexity: " FontSize="10" Foreground="#94A3B8" />
+                            <TextBlock Text="{Binding TimeComplexity}" FontWeight="Bold" FontSize="11" Foreground="#22D3EE" />
+                        </StackPanel>
+                    </Border>
+                    <Border Background="#14A855F7" BorderBrush="#26A855F7" BorderThickness="1" CornerRadius="10" Padding="10,6" Margin="4,0,0,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <TextBlock Text="Space Complexity: " FontSize="10" Foreground="#94A3B8" />
+                            <TextBlock Text="{Binding SpaceComplexity}" FontWeight="Bold" FontSize="11" Foreground="#C084FC" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            </StackPanel>
+        </ScrollViewer>
+    </StackPanel>
+</UserControl>
